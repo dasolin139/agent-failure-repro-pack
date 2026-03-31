@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Agent Failure Repro Pack — 에이전트/브라우저 실패 재현팩 생성기</title>
+  <meta name="description" content="Playwright, LangChain, AI SDK, 브라우저 자동화 실패를 1분 안에 사람이 읽을 수 있는 재현팩으로 정리해주는 MVP" />
+  <style>
+    :root{
+      --bg:#0b1020;--card:#121a33;--line:#2e3a62;--text:#ebf1ff;--muted:#a8b4d1;--accent:#74a7ff;--accent2:#8df0b8;--danger:#ffb4a2;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;background:linear-gradient(180deg,#0a0f1d,#111a31 60%,#0c1120);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Noto Sans KR',sans-serif;line-height:1.55}
+    .wrap{max-width:1100px;margin:0 auto;padding:28px 18px 60px}
+    .hero{display:grid;grid-template-columns:1.1fr .9fr;gap:18px;align-items:stretch}
+    .card{background:rgba(18,26,51,.95);border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+    h1,h2,h3{margin:0 0 10px}
+    h1{font-size:34px;line-height:1.15}
+    .muted{color:var(--muted)}
+    .pill{display:inline-block;padding:6px 10px;border-radius:999px;border:1px solid #3a4a79;background:#142042;color:#c8d7ff;font-size:12px;margin:0 6px 6px 0}
+    .cta{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+    button,.btn{appearance:none;border:none;background:#4a74ff;color:white;font-weight:700;padding:12px 16px;border-radius:12px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+    .btn.secondary{background:#1b284d;border:1px solid #43558d;color:#dbe7ff}
+    .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:14px}
+    .stat{background:#10172c;border:1px solid #2d3963;border-radius:14px;padding:12px}
+    .stat b{font-size:22px;display:block}
+    label{display:block;font-size:13px;color:#cdd8f5;margin:12px 0 6px}
+    input,select,textarea{width:100%;padding:12px;border-radius:12px;border:1px solid #33436f;background:#0d152b;color:var(--text)}
+    textarea{min-height:110px;resize:vertical}
+    .grid2{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+    .result{display:none;margin-top:16px}
+    .steps li{margin:0 0 8px}
+    .out{white-space:pre-wrap;background:#0b1328;border:1px solid #33436f;border-radius:14px;padding:14px}
+    .notice{font-size:13px;color:#c9d4ef;background:#10172c;border:1px dashed #405289;border-radius:12px;padding:12px;margin-top:12px}
+    .footer-links a{color:#9fc0ff}
+    @media (max-width: 860px){.hero,.grid2,.stats{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="hero">
+      <section class="card">
+        <div class="pill">MVP</div><div class="pill">Browser automation</div><div class="pill">AI SDK / LangChain</div>
+        <h1>에이전트가 깨졌을 때,<br>사람이 바로 읽을 수 있는 <span style="color:var(--accent2)">재현팩</span>을 1분 안에 만듭니다.</h1>
+        <p class="muted">Playwright 설치 실패, AI SDK 스트리밍 크래시, LangChain 재시도/메시지 이슈처럼<br>“갑자기 안 됨” 상태를 팀에 전달 가능한 요약으로 바꿔주는 초간단 MVP입니다.</p>
+        <div class="stats">
+          <div class="stat"><span class="muted">대상</span><b>개발자/PM</b></div>
+          <div class="stat"><span class="muted">입력 시간</span><b>60초</b></div>
+          <div class="stat"><span class="muted">출력</span><b>재현팩</b></div>
+          <div class="stat"><span class="muted">측정</span><b>클릭/문의</b></div>
+        </div>
+        <div class="cta">
+          <a class="btn" href="#builder" id="heroStartBtn">지금 재현팩 만들기</a>
+          <a class="btn secondary" href="mailto:dasolin.mvp.factory@gmail.com?subject=Agent%20Failure%20Repro%20Pack%20Pilot" id="heroContactBtn">파일럿 문의</a>
+        </div>
+        <div class="notice">실제 측정 수단: <b>재현팩 생성 버튼 클릭</b>, <b>복사 버튼 클릭</b>, <b>메일 문의 클릭</b>를 URL 파라미터 및 로컬 카운터로 기록하고, 문의는 실제 메일 링크로 연결합니다.</div>
+      </section>
+
+      <section class="card" id="builder">
+        <h2>재현팩 생성기</h2>
+        <p class="muted">증상만 넣으면 팀에 전달 가능한 구조화 텍스트를 바로 만듭니다.</p>
+        <div class="grid2">
+          <div>
+            <label>실패 유형</label>
+            <select id="issueType">
+              <option value="playwright-install">Playwright 설치/브라우저 다운로드 실패</option>
+              <option value="ai-sdk-stream">AI SDK 스트리밍/응답 직렬화 실패</option>
+              <option value="langchain-retry">LangChain retry/observability 실패</option>
+              <option value="message-history">메시지 히스토리/상태 오염</option>
+              <option value="other">기타 에이전트/브라우저 실패</option>
+            </select>
+          </div>
+          <div>
+            <label>영향 범위</label>
+            <select id="impact">
+              <option>개인 작업 중단</option>
+              <option>팀 QA/배포 차단</option>
+              <option>운영 장애 대응 지연</option>
+              <option>고객 기능 장애</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid2">
+          <div>
+            <label>환경 / 스택</label>
+            <input id="env" placeholder="예: Claude Code remote sandbox / Next.js 16 / ai 6.0.141" />
+          </div>
+          <div>
+            <label>첫 증상 시각</label>
+            <input id="time" placeholder="예: 2026-03-31 09:40 KST" />
+          </div>
+        </div>
+        <label>실패 메시지 / 체감 증상</label>
+        <textarea id="symptom" placeholder="예: Cannot read properties of undefined (reading 'type'), 200 응답인데 UI에 아무것도 안 뜸"></textarea>
+        <label>최근 변경사항</label>
+        <textarea id="change" placeholder="예: ai SDK 버전 업, 새 툴 연결, proxy 환경 변경"></textarea>
+        <button id="generateBtn">재현팩 생성</button>
+
+        <div class="result" id="resultBox">
+          <h3>생성된 재현팩</h3>
+          <div class="out" id="output"></div>
+          <div class="cta">
+            <button id="copyBtn">복사하기</button>
+            <a class="btn secondary" id="mailBtn" href="#">이 내용으로 문의 메일 열기</a>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <section class="card" style="margin-top:18px">
+      <h2>왜 이 MVP인가</h2>
+      <ul>
+        <li>Playwright 이슈에서 프록시/DNS 제약으로 설치 자체가 막혀 테스트를 시작 못 하는 사례가 최근 24시간 내 확인됐습니다.</li>
+        <li>Vercel AI SDK 이슈에서는 웹 검색 툴 사용 시 스트리밍 UI 응답이 TypeError로 깨져, 사용자는 “200인데 아무것도 안 옴” 상태를 겪고 있습니다.</li>
+        <li>LangChain 이슈에서는 retry hook 미동작, message history 오염 같은 관측성/신뢰성 결손이 동시에 확인됐습니다.</li>
+      </ul>
+      <div class="footer-links muted">
+        출처:
+        <a href="https://github.com/microsoft/playwright/issues/39934" target="_blank">Playwright #39934</a> ·
+        <a href="https://github.com/vercel/ai/issues/13906" target="_blank">Vercel AI #13906</a> ·
+        <a href="https://github.com/langchain-ai/langchain/issues/36382" target="_blank">LangChain #36382</a> ·
+        <a href="https://github.com/langchain-ai/langchain/issues/36380" target="_blank">LangChain #36380</a>
+      </div>
+    </section>
+  </div>
+
+<script>
+  const presets = {
+    'playwright-install': {
+      suspected: '프록시/DNS 제약 환경에서 브라우저 다운로드 경로가 로컬 DNS 해석에 의존해 설치가 실패할 가능성',
+      next: ['프록시가 DNS를 대신 처리하는지 확인', 'curl로 동일 URL 다운로드 성공 여부 비교', '설치 실패 로그와 proxy 설정을 함께 첨부', '수동 브라우저 캐시 주입 여부 검토']
+    },
+    'ai-sdk-stream': {
+      suspected: '서버 툴 결과 블록이 UI stream serializer와 호환되지 않아 응답 직렬화 단계에서 깨질 가능성',
+      next: ['문제 툴을 끈 상태와 켠 상태를 비교', 'toUIMessageStreamResponse 대신 대체 응답 경로 검토', '버전(ai, provider, framework) 3종 세트 기록', '200 응답이지만 usable payload 없음 여부 명시']
+    },
+    'langchain-retry': {
+      suspected: 'retry hook/콜백 연결 경로가 누락되어 transient 실패가 관측되지 않는 가능성',
+      next: ['최소 재현 코드 10줄 안팎으로 축소', '실패 횟수와 기대 동작(on_retry firing)을 분리 기록', '사용 패키지 버전 묶음 첨부', '로그가 안 찍히는 것 자체를 증상으로 명시']
+    },
+    'message-history': {
+      suspected: 'constructor-shaped payload가 런타임 메시지 객체로 역직렬화되며 history 오염이 발생할 가능성',
+      next: ['입력/출력 payload 원문 첨부', 'history에 저장된 실제 타입 변화 기록', 'security/safety 영향 범위를 별도 명시', 'session isolation 우회 여부 확인']
+    },
+    'other': {
+      suspected: '최근 버전 변경 또는 환경 차이로 인해 재현 조건이 숨겨진 상태일 가능성',
+      next: ['마지막 정상 시점과 첫 장애 시점 비교', '최근 변경사항 3개 이내로 압축', '스크린샷/로그/버전/환경을 동시에 기록', '대체 경로가 있으면 같이 명시']
+    }
+  };
+
+  const params = new URLSearchParams(location.search);
+  const state = JSON.parse(localStorage.getItem('afrp-mvp-stats') || '{}');
+  function bump(key){ state[key]=(state[key]||0)+1; localStorage.setItem('afrp-mvp-stats', JSON.stringify(state)); }
+  if(params.get('event')) bump(params.get('event'));
+  document.getElementById('heroStartBtn').addEventListener('click', ()=> bump('hero_start'));
+  document.getElementById('heroContactBtn').addEventListener('click', ()=> bump('hero_contact'));
+
+  document.getElementById('generateBtn').addEventListener('click', ()=>{
+    bump('generate_click');
+    const type = document.getElementById('issueType').value;
+    const impact = document.getElementById('impact').value;
+    const env = document.getElementById('env').value || '미입력';
+    const time = document.getElementById('time').value || '미입력';
+    const symptom = document.getElementById('symptom').value || '미입력';
+    const change = document.getElementById('change').value || '미입력';
+    const preset = presets[type];
+    const text = [
+      '[Agent Failure Repro Pack]',
+      '1) 장애 유형: ' + document.getElementById('issueType').selectedOptions[0].text,
+      '2) 영향 범위: ' + impact,
+      '3) 환경/스택: ' + env,
+      '4) 첫 증상 시각: ' + time,
+      '5) 체감 증상 / 에러:', symptom,
+      '6) 최근 변경사항:', change,
+      '7) 의심 구간: ' + preset.suspected,
+      '8) 다음 확인 순서:', preset.next.map((s,i)=>`  ${i+1}. ${s}`).join('\n'),
+      '9) 요청사항: 이 이슈를 재현/분류/우회 가능한지 검토 필요'
+    ].join('\n');
+    document.getElementById('output').textContent = text;
+    document.getElementById('resultBox').style.display='block';
+    const mail = 'mailto:dasolin.mvp.factory@gmail.com?subject=' + encodeURIComponent('[Pilot] Agent Failure Repro Pack') + '&body=' + encodeURIComponent(text);
+    document.getElementById('mailBtn').href = mail;
+  });
+
+  document.getElementById('copyBtn').addEventListener('click', async ()=>{
+    const txt = document.getElementById('output').textContent;
+    if(!txt) return;
+    try{ await navigator.clipboard.writeText(txt); bump('copy_click'); alert('재현팩을 복사했습니다.'); }
+    catch(e){ alert('복사는 실패했지만 텍스트는 화면에 남아 있습니다.'); }
+  });
+  document.getElementById('mailBtn').addEventListener('click', ()=> bump('mail_click'));
+</script>
+</body>
+</html>
